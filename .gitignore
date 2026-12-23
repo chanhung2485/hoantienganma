@@ -1,0 +1,29 @@
+# Runtime data & secrets
+app/data/store.json
+app/data/store.json.tmp
+app/data/.session-secret
+
+# Logs
+*.log
+
+# Local binaries & tunnel/deployment scripts
+cloudflared.exe
+tunnel-config.yml
+config.yml
+run-domain.ps1
+start-domain.bat
+
+# Raw crawl/scraping dumps (kept local, not versioned)
+evidence/
+
+# Dependencies & environment
+node_modules/
+.env
+.env.*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

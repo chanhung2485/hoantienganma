@@ -1,0 +1,1609 @@
+openapi: 3.0.3
+info:
+  title: Ganma.vn — API dịch ngược
+  version: 2026-12-21
+  description: |
+    Hợp đồng API quan sát từ frontend Ganma và probe công khai ngày 2026-12-21 (UTC+7).
+    Không phải tài liệu chính thức của Ganma. Các schema/response đánh dấu "(suy ra từ client)"
+    được lấy từ field mà JavaScript đọc; chưa có capture thành công khi cần credential.
+    Mọi endpoint dùng cookie session same-origin. POST auth/admin kiểm tra Origin/Referer.
+servers:
+  - url: https://ganma.vn
+    description: Web app, API và short link
+  - url: https://deal.ganma.vn
+    description: Express short-link redirector
+security:
+  - cookieAuth: []
+  - {}
+tags:
+  - name: auth
+  - name: account
+  - name: notifications
+  - name: vouchers
+  - name: conversion
+  - name: points
+  - name: price-history
+  - name: deals
+  - name: leaderboard
+  - name: admin
+  - name: redirects
+paths:
+  /auth/send-otp:
+    post:
+      tags: [auth]
+      summary: Gửi OTP đăng ký hoặc quên mật khẩu
+      description: Yêu cầu Origin/Referer cùng origin. Probe không gửi mail thật.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                type: { type: string, enum: [reg, forgot], description: "Client gửi reg hoặc forgot; probe thiếu type không bị 422, backend có giá trị mặc định/business fallback chưa rõ." }
+      responses:
+        '200':
+          description: Thành công hoặc lỗi nghiệp vụ trong JSON
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Đăng ký email + OTP
+      description: Yêu cầu Origin/Referer. Mật khẩu tối thiểu 6 ký tự, có chữ hoa, số, ký tự đặc biệt; server kiểm lại.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, otp]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                otp: { type: string }
+      responses:
+        '200':
+          description: Thành công thì server đặt cookie session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Đăng nhập email/mật khẩu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Thành công đặt cookie session; lỗi trả success false
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      summary: Đặt lại mật khẩu bằng OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp, new_password]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string }
+                new_password: { type: string }
+      responses:
+        '200':
+          description: Thành công/lỗi nghiệp vụ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Đăng xuất
+      description: Khách gọi vẫn trả success true. Yêu cầu Origin/Referer.
+      responses:
+        '200':
+          description: Đã xoá phiên
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+  /auth/delete-account:
+    post:
+      tags: [auth]
+      summary: Xoá tài khoản hiện tại
+      description: Yêu cầu Origin/Referer. Khách nhận HTTP 401.
+      responses:
+        '200':
+          description: Đã xoá tài khoản
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '401': { $ref: '#/components/responses/UnauthorizedAuth' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+  /auth/login/google:
+    get:
+      tags: [auth]
+      summary: Bắt đầu OAuth Google
+      parameters:
+        - in: query
+          name: next
+          schema: { type: string, example: /ca-nhan }
+      responses:
+        '302':
+          description: Redirect tới accounts.google.com, set cookie session chứa state/nonce
+  /auth/google/callback:
+    get:
+      tags: [auth]
+      summary: Callback OAuth Google (suy ra từ redirect_uri)
+      parameters:
+        - { in: query, name: code, required: true, schema: { type: string } }
+        - { in: query, name: state, required: true, schema: { type: string } }
+      responses:
+        '302':
+          description: Tạo/cập nhật user, session; redirect next nội bộ (chưa probe credential thật)
+  /auth/login/apple:
+    get:
+      tags: [auth]
+      summary: Bắt đầu OAuth Apple
+      parameters:
+        - { in: query, name: next, schema: { type: string } }
+      responses:
+        '307':
+          description: Redirect appleid.apple.com; set cookie ganma_apple_flow (HttpOnly, Secure, SameSite=None, 600s)
+  /auth/apple/callback:
+    post:
+      tags: [auth]
+      summary: Callback form_post Apple (suy ra từ redirect_uri)
+      responses:
+        '302':
+          description: Xác thực state/nonce/id_token, tạo user, session; redirect next (chưa probe credential thật)
+  /api/auth/google-native:
+    post:
+      tags: [auth]
+      summary: Đăng nhập bằng Google ID token từ app/One Tap
+      description: Yêu cầu Origin/Referer. Web Google One Tap và AndroidStatusBar native cùng gọi endpoint này.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_token]
+              properties:
+                id_token: { type: string }
+                next: { type: string, description: Đường dẫn nội bộ bắt đầu bằng / }
+                device_id: { type: string }
+      responses:
+        '200':
+          description: Thành công/lỗi xác thực (field đọc bởi client)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NativeAuthResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/auth/apple-native:
+    post:
+      tags: [auth]
+      summary: Đăng nhập bằng Apple identity token từ iOS
+      description: Yêu cầu Origin/Referer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_token]
+              properties:
+                id_token: { type: string }
+                user: { type: string }
+                name: { type: string }
+                next: { type: string }
+                device_id: { type: string }
+      responses:
+        '200':
+          description: Thành công/lỗi xác thực (field đọc bởi client)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NativeAuthResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/me:
+    get:
+      tags: [account]
+      summary: Trạng thái phiên và hồ sơ người dùng
+      responses:
+        '200':
+          description: Khách hoặc người dùng; có thể có locked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+  /api/update-phone:
+    post:
+      tags: [account]
+      summary: Cập nhật số điện thoại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string }
+      responses:
+        '200':
+          description: Lỗi đăng nhập cũng có thể trả HTTP 200 với success false
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhoneUpdateResult' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/time:
+    get:
+      tags: [account]
+      summary: Đồng bộ giờ server cho /dong-ho
+      responses:
+        '200':
+          description: Giờ server epoch giây/mili-giây và timezone
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  server_time: { type: number, format: double }
+                  server_time_ms: { type: integer, format: int64 }
+                  timezone: { type: string, example: Asia/Ho_Chi_Minh }
+  /api/notifications:
+    get:
+      tags: [notifications]
+      summary: Danh sách thông báo + số chưa đọc
+      responses:
+        '200':
+          description: Khách có logged_in false và mảng rỗng
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationsResponse' }
+  /api/notifications/read:
+    post:
+      tags: [notifications]
+      summary: Đánh dấu tất cả thông báo đã đọc
+      responses:
+        '200':
+          description: Guest success false; login success true
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+  /api/notifications/read-one:
+    post:
+      tags: [notifications]
+      summary: Đánh dấu một thông báo đã đọc
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: integer }
+      responses:
+        '200':
+          description: Guest success false; login success true (suy ra)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+  /api/notifications/register-device:
+    post:
+      tags: [notifications]
+      summary: Đăng ký FCM/APNs token cho thiết bị
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fcm_token: { type: string }
+                device_id: { type: string, nullable: true }
+                platform: { type: string, enum: [android, ios], default: android }
+      responses:
+        '200':
+          description: Guest nhận success false/error unauthorized (HTTP vẫn 200)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceRegisterResult' }
+  /api/notifications/voucher-preference:
+    get:
+      tags: [notifications]
+      summary: Đọc preference thông báo voucher (chỉ app + đăng nhập)
+      parameters:
+        - in: query
+          name: platform
+          required: true
+          schema: { type: string, enum: [youtube, instagram, facebook, fashion, zalo_video, ma30] }
+      responses:
+        '200':
+          description: Trạng thái bật/tắt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled: { type: boolean }
+        '401': { $ref: '#/components/responses/VoucherPreferenceUnauthorized' }
+    post:
+      tags: [notifications]
+      summary: Lưu preference thông báo voucher (chỉ app + đăng nhập)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, enabled]
+              properties:
+                platform: { type: string, enum: [youtube, instagram, facebook, fashion, zalo_video, ma30] }
+                enabled: { type: boolean }
+      responses:
+        '200':
+          description: Thành công success true + enabled (suy ra từ client)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  enabled: { type: boolean }
+        '403': { $ref: '#/components/responses/AppOnly' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/claim-app-reward:
+    post:
+      tags: [account]
+      summary: Nhận thưởng 30 tester cài app Ganma
+      description: Hiện chương trình đã kết thúc toàn cục.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_id: { type: string }
+      responses:
+        '200':
+          description: Program_ended quan sát được; awarded/order_num/points theo client
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppRewardResult' }
+  /api/generate-affiliate-link:
+    post:
+      tags: [points]
+      summary: Tạo link affiliate và ước tính điểm cho 4 sàn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, platform]
+              properties:
+                url: { type: string }
+                platform: { type: string, enum: [shopee, shopeefood, tiktok, lazada] }
+      responses:
+        '200':
+          description: Thành công có affiliate_url (suy từ client); lỗi có error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AffiliateLinkResult' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/price-history:
+    get:
+      tags: [price-history]
+      summary: Tra lịch sử giá Shopee
+      parameters:
+        - in: query
+          name: url
+          required: true
+          schema: { type: string }
+        - in: query
+          name: days
+          required: true
+          schema: { type: integer, enum: [30, 90, 180] }
+      responses:
+        '200':
+          description: Dữ liệu sản phẩm và các mốc giá
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PriceHistoryResponse' }
+        '400':
+          description: '`{"detail":"Khoảng thời gian không hợp lệ."}` hoặc URL lỗi'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Detail' }
+  /api/price-history/convert:
+    post:
+      tags: [price-history]
+      summary: Tạo short link affiliate để mở sản phẩm trên Shopee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        '200':
+          description: Thành công trả link nội bộ; lỗi trả success false/error (suy từ client)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConvertLinkResult' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /ma-giam-gia/api/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Danh mục voucher cho hub /ma-giam-gia
+      responses:
+        '200':
+          description: Thành công + danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  vouchers:
+                    type: array
+                    items: { $ref: '#/components/schemas/HubVoucher' }
+  /yt/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher YouTube (hỗ trợ pick/cap cho landing 22%)
+      parameters:
+        - { in: query, name: pick, schema: { type: string, example: '22' } }
+        - { in: query, name: cap, schema: { type: string, enum: [100k, 3tr] } }
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /yt_lz/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher YT × Lazada (hiện rỗng)
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /zalo/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher mã 25% (trang /zalo)
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /ma25/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher mã 25% (alias /ma25)
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /ma-25/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher mã 25% (alias /ma-25)
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /fashion/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher thời trang
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /thoi-trang/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher thời trang (alias)
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /fb/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher Facebook
+      responses:
+        '200':
+          description: Voucher feed (có desktop_blocked)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /ig/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher Instagram
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /ma30/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher mã 30%
+      responses:
+        '200':
+          description: Voucher feed + has_link/engine
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /ma-30/vouchers:
+    get:
+      tags: [vouchers]
+      summary: Voucher mã 30% (alias)
+      responses:
+        '200':
+          description: Voucher feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoucherFeed' }
+  /yt/request-conversion:
+    post:
+      tags: [conversion]
+      summary: Tạo job chuyển đổi YouTube
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+                source: { type: string, enum: [YT] }
+      responses:
+        '200':
+          description: Job id hoặc lỗi/bảo trì/rate limit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStart' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /yt/check-status:
+    get:
+      tags: [conversion]
+      summary: Poll trạng thái job YouTube
+      parameters: [{ in: query, name: job_id, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: Trạng thái job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStatus' }
+        '404': { $ref: '#/components/responses/JobNotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /yt/maintenance-status:
+    get:
+      tags: [conversion]
+      summary: Cờ bảo trì YouTube
+      responses:
+        '200':
+          description: Trạng thái bảo trì
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Maintenance' }
+  /yt_lz/request-conversion:
+    post:
+      tags: [conversion]
+      summary: Tạo job chuyển đổi YouTube × Lazada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+                source: { type: string, enum: [LZ] }
+      responses:
+        '200':
+          description: Job id hoặc lỗi/bảo trì
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStart' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /yt_lz/check-status:
+    get:
+      tags: [conversion]
+      summary: Poll trạng thái job Lazada
+      parameters: [{ in: query, name: job_id, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Trạng thái job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStatus' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /yt_lz/maintenance-status:
+    get:
+      tags: [conversion]
+      summary: Cờ bảo trì Lazada
+      responses:
+        '200':
+          description: Trạng thái bảo trì
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Maintenance' }
+  /zalo/request-conversion:
+    post:
+      tags: [conversion]
+      summary: Tạo job chuyển đổi mã 25%
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+                source: { type: string, enum: ['25'] }
+      responses:
+        '200':
+          description: Job id, complete ngay, hoặc lỗi/bảo trì
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStart' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /zalo/check-status:
+    get:
+      tags: [conversion]
+      summary: Poll trạng thái job mã 25%
+      parameters: [{ in: query, name: job_id, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Trạng thái job + engine/link_profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStatus' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /zalo/maintenance-status:
+    get:
+      tags: [conversion]
+      summary: Cờ bảo trì + engine runtime mã 25%
+      responses:
+        '200':
+          description: Trạng thái bảo trì + engine/link_profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Maintenance' }
+  /ma25/request-conversion:
+    post:
+      tags: [conversion]
+      summary: Tạo job chuyển đổi (alias ma25)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        '200':
+          description: Job id hoặc lỗi/bảo trì
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStart' }
+  /ma25/check-status:
+    get:
+      tags: [conversion]
+      summary: Poll job (alias ma25)
+      parameters: [{ in: query, name: job_id, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Trạng thái job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStatus' }
+  /ma25/maintenance-status:
+    get:
+      tags: [conversion]
+      summary: Bảo trì (alias ma25)
+      responses:
+        '200':
+          description: Trạng thái
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Maintenance' }
+  /ma-25/request-conversion:
+    post:
+      tags: [conversion]
+      summary: Tạo job chuyển đổi (alias ma-25)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        '200':
+          description: Job id hoặc lỗi/bảo trì
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStart' }
+  /ma-25/check-status:
+    get:
+      tags: [conversion]
+      summary: Poll job (alias ma-25)
+      parameters: [{ in: query, name: job_id, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Trạng thái job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStatus' }
+  /ma-25/maintenance-status:
+    get:
+      tags: [conversion]
+      summary: Bảo trì (alias ma-25)
+      responses:
+        '200':
+          description: Trạng thái
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Maintenance' }
+  /fashion/convert:
+    post:
+      tags: [conversion]
+      summary: Convert một-shot thời trang
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConvertRequest' }
+      responses:
+        '200':
+          description: Kết quả convert hoặc lỗi bảo trì
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConvertResult' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /thoi-trang/convert:
+    post:
+      tags: [conversion]
+      summary: Convert một-shot thời trang (alias)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConvertRequest' }
+      responses:
+        '200':
+          description: Kết quả convert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConvertResult' }
+  /fb/convert:
+    post:
+      tags: [conversion]
+      summary: Convert một-shot Facebook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConvertRequest' }
+      responses:
+        '200':
+          description: Kết quả convert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConvertResult' }
+        '500':
+          description: Đã quan sát plain text `Internal Server Error` với một link thử; chưa rõ nguyên nhân
+  /ig/convert:
+    post:
+      tags: [conversion]
+      summary: Convert một-shot Instagram
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConvertRequest' }
+      responses:
+        '200':
+          description: Kết quả convert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConvertResult' }
+  /ma30/api/get-link:
+    post:
+      tags: [conversion]
+      summary: Lấy link claim voucher 30%
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Link nội bộ hoặc lỗi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClaimLinkResult' }
+  /ma-30/api/get-link:
+    post:
+      tags: [conversion]
+      summary: Lấy link claim voucher 30% (alias)
+      responses:
+        '200':
+          description: Link nội bộ hoặc lỗi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClaimLinkResult' }
+  /api/deals:
+    get:
+      tags: [deals]
+      summary: Feed bài Săn Deal / tìm kiếm server
+      parameters:
+        - { in: query, name: limit, schema: { type: integer, default: 30, maximum: 50 } }
+        - { in: query, name: category, schema: { type: string, enum: [all, tap-hoa, voucher, cong-nghe] } }
+        - { in: query, name: before_id, schema: { type: integer } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: t, schema: { type: integer, description: Cache-buster } }
+      responses:
+        '200':
+          description: Feed hoặc lỗi ok false
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealsFeed' }
+  /api/deals/check-new:
+    get:
+      tags: [deals]
+      summary: Đếm bài mới hơn after_id
+      parameters:
+        - { in: query, name: category, schema: { type: string } }
+        - { in: query, name: after_id, schema: { type: integer } }
+      responses:
+        '200':
+          description: '`{"ok":true,"count":n}`'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  count: { type: integer }
+  /api/deals/bookmarks:
+    get:
+      tags: [deals]
+      summary: Danh sách bài đã lưu
+      responses:
+        '200':
+          description: Guest rỗng; login trả snapshot bài đã lưu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealsFeed' }
+  /api/deals/like:
+    post:
+      tags: [deals]
+      summary: Thích/bỏ thích bài
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deal_id]
+              properties:
+                deal_id: { type: integer }
+      responses:
+        '200':
+          description: Trạng thái like hoặc lỗi ok false
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/DealOk'
+                  - type: object
+                    properties:
+                      ok: { type: boolean }
+                      liked: { type: boolean }
+                      likes_count: { type: integer }
+  /api/deals/bookmark:
+    post:
+      tags: [deals]
+      summary: Lưu/bỏ lưu bài
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deal_id]
+              properties:
+                deal_id: { type: integer }
+                caption: { type: string }
+                image: { type: string }
+      responses:
+        '200':
+          description: Trạng thái bookmark hoặc lỗi
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/DealOk'
+                  - type: object
+                    properties:
+                      ok: { type: boolean }
+                      bookmarked: { type: boolean }
+                      saved_count: { type: integer }
+  /api/deals/create:
+    post:
+      tags: [deals]
+      summary: Đăng bài deal thủ công
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DealComposer' }
+      responses:
+        '200':
+          description: Thành công hoặc lỗi quyền
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealMutation' }
+  /api/deals/{deal_id}/edit:
+    post:
+      tags: [deals]
+      summary: Sửa bài deal thủ công
+      parameters: [{ $ref: '#/components/parameters/DealId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DealComposer' }
+      responses:
+        '200':
+          description: Thành công hoặc lỗi quyền
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealMutation' }
+  /api/deals/{deal_id}/delete:
+    post:
+      tags: [deals]
+      summary: Xoá bài deal
+      parameters: [{ $ref: '#/components/parameters/DealId' }]
+      responses:
+        '200':
+          description: Thành công hoặc lỗi quyền
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealMutation' }
+  /api/deals/{deal_id}/pin:
+    post:
+      tags: [deals]
+      summary: Ghim/bỏ ghim bài (owner)
+      parameters: [{ $ref: '#/components/parameters/DealId' }]
+      responses:
+        '200':
+          description: Thành công trả is_pinned; lỗi ok false
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealMutation' }
+  /api/deals/{deal_id}/comments:
+    get:
+      tags: [deals]
+      summary: Danh sách bình luận của deal
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { in: query, name: t, schema: { type: integer } }
+      responses:
+        '200':
+          description: Danh sách bình luận
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  comments:
+                    type: array
+                    items: { $ref: '#/components/schemas/DealComment' }
+    post:
+      tags: [deals]
+      summary: Gửi bình luận
+      parameters: [{ $ref: '#/components/parameters/DealId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Thành công hoặc lỗi (ok false)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealOk' }
+  /api/deals/{deal_id}/image:
+    get:
+      tags: [deals]
+      summary: Ảnh bài deal
+      parameters: [{ $ref: '#/components/parameters/DealId' }]
+      responses:
+        '200':
+          description: Binary ảnh (live image/jpeg), cache public 30 ngày immutable
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '405':
+          description: HEAD/không phải GET bị từ chối
+  /dua-top/api/data:
+    get:
+      tags: [leaderboard]
+      summary: Bảng xếp hạng Đua Top tháng
+      parameters:
+        - { in: query, name: month, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+      responses:
+        '200':
+          description: Dữ liệu BXH + standing cá nhân nếu đăng nhập
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Leaderboard' }
+  /ganmaadmin/api/login:
+    post:
+      tags: [admin]
+      summary: Bước 1 đăng nhập admin
+      description: Yêu cầu Origin/Referer. Sai có thể trả 401 hoặc 429 + Retry-After.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Thành công có thể yêu cầu OTP hoặc đăng nhập xong
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLoginResult' }
+        '401':
+          description: Sai tài khoản/mật khẩu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429':
+          description: Giới hạn thử; client đọc Retry-After
+  /ganmaadmin/api/login/verify:
+    post:
+      tags: [admin]
+      summary: Bước 2 xác thực OTP admin
+      description: Yêu cầu Origin/Referer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Thành công/lỗi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminLoginResult' }
+        '403': { $ref: '#/components/responses/OriginRejected' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /deal/{slug}:
+    get:
+      tags: [redirects]
+      summary: Short link affiliate UA-aware
+      parameters:
+        - { in: path, name: slug, required: true, schema: { type: string, pattern: '^[A-Za-z0-9]{10}$' } }
+      responses:
+        '302':
+          description: Redirect tới s.shopee.vn; Location khác mobile và desktop
+          headers:
+            Location: { schema: { type: string, format: uri } }
+            Vary: { schema: { type: string, example: User-Agent } }
+        '404':
+          description: Slug không tồn tại
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Cookie phiên ký HttpOnly; không cần cho endpoint công khai.
+  parameters:
+    DealId:
+      in: path
+      name: deal_id
+      required: true
+      schema: { type: integer }
+  responses:
+    ValidationError:
+      description: Lỗi xác thực field kiểu FastAPI/Pydantic
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationDetail' }
+    OriginRejected:
+      description: Thiếu/sai Origin-Referer cho POST nhạy cảm
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AuthResult' }
+          example:
+            success: false
+            error: Yêu cầu xác thực không hợp lệ. Vui lòng tải lại trang và thử lại.
+    UnauthorizedAuth:
+      description: Chưa đăng nhập
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AuthResult' }
+          example: { success: false, error: Bạn chưa đăng nhập }
+    VoucherPreferenceUnauthorized:
+      description: Chưa đăng nhập
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              error: { type: string }
+          example:
+            success: false
+            error: Vui lòng đăng nhập để nhận thông báo.
+    AppOnly:
+      description: Yêu cầu User-Agent/app Ganma
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AuthResult' }
+          example:
+            success: false
+            error: Vui lòng tải app để sử dụng tính năng này.
+    JobNotFound:
+      description: Job không tồn tại
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Detail' }
+          example: { detail: Job not found }
+  schemas:
+    AuthResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        error: { type: string }
+    NativeAuthResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        redirect: { type: string }
+        message: { type: string }
+    Success:
+      type: object
+      properties:
+        success: { type: boolean }
+    Detail:
+      type: object
+      properties:
+        detail: { type: string }
+    ValidationDetail:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              type: { type: string }
+              loc: { type: array, items: { type: string } }
+              msg: { type: string }
+              input: {}
+    MeResponse:
+      type: object
+      properties:
+        logged_in: { type: boolean }
+        locked: { type: boolean }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      properties:
+        name: { type: string }
+        email: { type: string }
+        avatar_url: { type: string }
+        phone_number: { type: string, nullable: true }
+        points: { type: number }
+        points_pending: { type: number }
+        rank: { $ref: '#/components/schemas/MemberRank' }
+    MemberRank:
+      type: object
+      properties:
+        tier: { type: integer, minimum: 1, maximum: 5 }
+        name: { type: string }
+        accent: { type: string }
+    PhoneUpdateResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        status: { type: string }
+        phone: { type: string }
+        error: { type: string }
+        msg: { type: string }
+    NotificationsResponse:
+      type: object
+      properties:
+        logged_in: { type: boolean }
+        unread: { type: integer }
+        notifications:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+    Notification:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        title: { type: string }
+        message: { type: string }
+        url: { type: string }
+        is_read: { type: boolean, description: Client còn chấp nhận 0/1 }
+        created_at: { type: string }
+    DeviceRegisterResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        error: { type: string }
+    AppRewardResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        awarded: { type: boolean }
+        reason: { type: string }
+        message: { type: string }
+        order_num: { type: string }
+        points: { type: number }
+    Voucher:
+      type: object
+      properties:
+        platform: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        label: { type: string }
+        brand: { type: string }
+        logo: { type: string }
+        percent_left: { type: number }
+        expiry: { type: string }
+        removed: { type: boolean }
+        updated_at: { type: string }
+        sold_out: { type: boolean }
+        confirmed_available: { type: boolean }
+        ticket_label: { type: string }
+        discount_pct: { type: number }
+        code: { type: string }
+      required: [platform, title, subtitle, brand, percent_left, sold_out, confirmed_available]
+    VoucherFeed:
+      type: object
+      properties:
+        vouchers:
+          type: array
+          items: { $ref: '#/components/schemas/Voucher' }
+        hours: { type: string }
+        disabled: { type: boolean }
+        desktop_blocked: { type: boolean }
+        has_link: { type: boolean }
+        engine: { type: string }
+      required: [vouchers, hours]
+    HubVoucher:
+      type: object
+      properties:
+        href: { type: string }
+        category: { type: string }
+        theme: { type: string }
+        stub_top: { type: string }
+        stub_num: { type: string }
+        stub_unit: { type: string }
+        stub_tag: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        note: { type: string }
+    ProductInfo:
+      type: object
+      properties:
+        product_name: { type: string }
+        product_image: { type: string }
+        product_price: { type: number }
+        points_estimated: { type: number }
+        item_id: { type: integer }
+    JobStart:
+      type: object
+      properties:
+        job_id: { type: string, format: uuid, nullable: true }
+        status: { type: string, enum: [pending, processing, complete, error, maintenance, rate_limited] }
+        error: { type: string, nullable: true }
+        engine: { type: string }
+        link_profile: { type: string }
+    JobStatus:
+      type: object
+      properties:
+        status: { type: string }
+        job_id: { type: string }
+        queue_position: { type: integer }
+        error: { type: string, nullable: true }
+        youtube_link: { type: string, nullable: true }
+        cashback_link: { type: string, nullable: true }
+        output_mode: { type: string, enum: [live_link, product_link] }
+        voucher_unsupported: { type: boolean }
+        is_logged_in: { type: boolean }
+        product_info: { $ref: '#/components/schemas/ProductInfo' }
+        suggested_shop: { type: boolean }
+        shopee_url: { type: string }
+        engine: { type: string }
+        link_profile: { type: string }
+    Maintenance:
+      type: object
+      properties:
+        is_maintenance: { type: boolean }
+        engine: { type: string }
+        link_profile: { type: string }
+    ConvertRequest:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
+    ConvertResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        error: { type: string }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              success: { type: boolean }
+              link: { type: string }
+              error: { type: string }
+        product_info: { $ref: '#/components/schemas/ProductInfo' }
+    ClaimLinkResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        link: { type: string, format: uri }
+        engine: { type: string }
+        error: { type: string }
+    AffiliateLinkResult:
+      type: object
+      properties:
+        error: { type: string }
+        affiliate_url: { type: string, format: uri }
+        platform: { type: string, enum: [shopee, shopeefood, tiktok, lazada] }
+        tracking_user_id: { type: integer, nullable: true }
+        product_name: { type: string }
+        product_image: { type: string }
+        product_price: { type: number }
+        points_estimated: { type: number }
+    PriceHistoryResponse:
+      type: object
+      properties:
+        name: { type: string }
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              price: { type: number, minimum: 1 }
+        days: { type: integer, enum: [30, 90, 180] }
+        item_id: { type: string }
+        image: { type: string, format: uri }
+        product_url: { type: string, format: uri }
+    ConvertLinkResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        link: { type: string, format: uri }
+        error: { type: string }
+    Deal:
+      type: object
+      properties:
+        id: { type: integer }
+        message_id: { type: string }
+        caption: { type: string }
+        image: { type: string }
+        image_width: { type: integer }
+        image_height: { type: integer }
+        post_type: { type: string }
+        source_group: { type: string }
+        source_type: { type: string, enum: [zalo, telegram, manual] }
+        target_group: { type: string, enum: [tap-hoa, voucher, cong-nghe] }
+        created_at: { type: integer, format: int64, description: Unix seconds }
+        is_manual: { type: boolean }
+        is_pinned: { type: boolean }
+        pinned_at: { type: integer }
+        author_user_id: { type: integer }
+        author_name: { type: string }
+        author_email: { type: string }
+    DealsFeed:
+      type: object
+      properties:
+        ok: { type: boolean }
+        count: { type: integer }
+        error: { type: string }
+        posts:
+          type: array
+          items: { $ref: '#/components/schemas/Deal' }
+        likes_map:
+          type: object
+          additionalProperties: { type: integer }
+        comments_map:
+          type: object
+          additionalProperties: { type: integer }
+        liked_ids: { type: array, items: { type: integer } }
+        bookmarked_ids: { type: array, items: { type: integer } }
+    DealComment:
+      type: object
+      properties:
+        created_at: { type: integer, description: Unix seconds }
+        user_name: { type: string }
+        user_avatar: { type: string }
+        content: { type: string }
+        member_rank: { $ref: '#/components/schemas/MemberRank' }
+        is_admin: { type: boolean }
+    DealComposer:
+      type: object
+      required: [caption, target_group]
+      properties:
+        caption: { type: string }
+        target_group: { type: string, enum: [tap-hoa, voucher, cong-nghe] }
+        image_data: { type: string, description: "Data URL ảnh, client giới hạn 6 MB" }
+        remove_image: { type: boolean }
+        is_pinned: { type: boolean }
+    DealOk:
+      type: object
+      properties:
+        ok: { type: boolean }
+        error: { type: string }
+    DealMutation:
+      type: object
+      properties:
+        ok: { type: boolean }
+        error: { type: string }
+        message: { type: string }
+        converted_links: { type: integer }
+        is_pinned: { type: boolean }
+    MonthOption:
+      type: object
+      properties:
+        month_key: { type: string }
+        month_label: { type: string }
+        status: { type: string }
+        phase: { type: string }
+        phase_label: { type: string }
+        is_current: { type: boolean }
+        is_upcoming: { type: boolean }
+    MonthInfo:
+      type: object
+      properties:
+        month_key: { type: string }
+        month_label: { type: string }
+        status: { type: string }
+        phase: { type: string, enum: [upcoming, racing, reconciling, finalized, paid] }
+        phase_label: { type: string }
+        race_start_date: { type: string }
+        race_end_date: { type: string }
+        publish_date: { type: string }
+        payout_date: { type: string }
+        countdown_target: { type: string, format: date-time }
+        countdown_label: { type: string }
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank: { type: integer }
+        name: { type: string }
+        avatar_url: { type: string }
+        total_points: { type: integer }
+        order_count: { type: integer }
+        prize_points: { type: integer }
+        status: { type: string, enum: [provisional, paid] }
+        paid_at: { type: string }
+        is_me: { type: boolean }
+        member_rank: { $ref: '#/components/schemas/MemberRank' }
+    MyStanding:
+      type: object
+      description: Suy ra từ nhánh render client; chưa có mẫu thật khi đăng nhập
+      properties:
+        disqualified: { type: boolean }
+        ranked: { type: boolean }
+        rank: { type: integer }
+        total_points: { type: integer }
+        order_count: { type: integer }
+        gap_to_next: { type: integer }
+        gap_to_top10: { type: integer }
+        prize_points: { type: integer }
+    Leaderboard:
+      type: object
+      properties:
+        success: { type: boolean }
+        logged_in: { type: boolean }
+        months:
+          type: array
+          items: { $ref: '#/components/schemas/MonthOption' }
+        month: { $ref: '#/components/schemas/MonthInfo' }
+        prizes: { type: array, items: { type: integer }, minItems: 10, maxItems: 10 }
+        total_prize_pool: { type: integer }
+        is_final: { type: boolean }
+        finalized_at: { type: string }
+        paid_at: { type: string }
+        last_updated_at: { type: string }
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/LeaderboardEntry' }
+        my_standing: { type: object, nullable: true, allOf: [{ $ref: '#/components/schemas/MyStanding' }] }
+    AdminLoginResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        otp_required: { type: boolean }
+        error: { type: string }
