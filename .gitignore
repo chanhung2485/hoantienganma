@@ -13,9 +13,6 @@ config.yml
 run-domain.ps1
 start-domain.bat
 
-# Raw crawl/scraping dumps (kept local, not versioned)
-evidence/
-
 # Dependencies & environment
 node_modules/
 .env

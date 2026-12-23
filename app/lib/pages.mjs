@@ -1,15 +1,15 @@
 import { TIERS, REWARDS, formatVnd, escapeHtml } from './store.mjs';
-import { layout, pageHead, seasonStrip, loginPrompt } from './layout.mjs';
+import { layout, pageHead, seasonStrip, loginPrompt, icon } from './layout.mjs';
 
 const utilityItems = [
-  { href: '/ma-giam-gia', icon: '🎟️', color: 'orange', title: 'Mã giảm giá', tag: 'HOT' },
-  { href: '/tich-diem', icon: '🛒', color: 'green', title: 'Mua hàng tích điểm' },
-  { href: '/dua-top', icon: '🏆', color: 'amber', title: 'Đua Top Điểm', tag: 'NEW' },
-  { href: '/doi-qua', icon: '🎁', color: 'red', title: 'Đổi quà rút tiền' },
-  { href: '/san-deal', icon: '⚡', color: 'pink', title: 'Săn Deal Hot', tag: 'HOT' },
-  { href: '/lich-su-gia', icon: '📈', color: 'red', title: 'Lịch sử giá' },
-  { href: '/gioi-thieu', icon: '👥', color: 'blue', title: 'Giới thiệu bạn mới' },
-  { href: '/dong-ho', icon: '⏱️', color: 'amber', title: 'Đồng hồ săn sale' },
+  { href: '/ma-giam-gia', icon: 'ticket', color: 'orange', title: 'Mã giảm giá' },
+  { href: '/tich-diem', icon: 'cart', color: 'green', title: 'Mua hàng tích điểm' },
+  { href: '/dua-top', icon: 'trophy', color: 'amber', title: 'Đua Top Điểm' },
+  { href: '/doi-qua', icon: 'gift', color: 'red', title: 'Đổi quà rút tiền' },
+  { href: '/san-deal', icon: 'bolt', color: 'pink', title: 'Săn Deal Hot' },
+  { href: '/lich-su-gia', icon: 'chart', color: 'red', title: 'Lịch sử giá' },
+  { href: '/gioi-thieu', icon: 'users', color: 'blue', title: 'Giới thiệu bạn mới' },
+  { href: '/dong-ho', icon: 'clock', color: 'amber', title: 'Đồng hồ săn sale' },
 ];
 
 export function homePage({ user, origin }) {
@@ -21,30 +21,29 @@ export function homePage({ user, origin }) {
           <a href="/hang-thanh-vien" class="tiny-link">Xem hạng ›</a>
         </div>
         <div class="balance-row">
-          <a href="/thong-ke" class="balance-box"><span>✦ Tích luỹ</span><b class="mask-value" data-real="${formatVnd(user.points)}">********</b></a>
-          <a href="/thong-ke" class="balance-box"><span>◷ Chờ duyệt</span><b class="mask-value" data-real="${formatVnd(user.points_pending)}">********</b></a>
-          <button class="eye-btn" type="button" data-toggle-balance aria-label="Ẩn hoặc hiện điểm">👁</button>
+          <a href="/thong-ke" class="balance-box"><span>Tích luỹ</span><b class="mask-value" data-real="${formatVnd(user.points)}">********</b></a>
+          <a href="/thong-ke" class="balance-box"><span>Chờ duyệt</span><b class="mask-value" data-real="${formatVnd(user.points_pending)}">********</b></a>
+          <button class="eye-btn" type="button" data-toggle-balance aria-label="Ẩn hoặc hiện điểm">${icon('eye', 16)}</button>
         </div>
       </section>`
-    : `<section class="user-hero guest card" role="button" tabindex="0" data-open-auth>
+    : `<button type="button" class="user-hero guest card" data-open-auth>
         <div class="user-row">
-          <div class="avatar-md guest-avatar">👤</div>
-          <div class="grow"><div class="muted small">Chào bạn mới! 👋</div><h2>Đăng nhập tài khoản</h2></div>
-          <span class="btn btn-primary btn-sm">Đăng nhập →</span>
+          <div class="avatar-md guest-avatar">${icon('user', 22)}</div>
+          <div class="grow"><div class="muted small">Chào bạn mới</div><h2>Đăng nhập tài khoản</h2></div>
+          <span class="btn btn-primary btn-sm">Đăng nhập</span>
         </div>
         <p class="guest-note">Đăng nhập để tích điểm, lưu deal và đổi quà mỗi ngày.</p>
-      </section>`;
+      </button>`;
   const grid = utilityItems.map(i => `<a class="util-card" href="${i.href}">
-    ${i.tag ? `<span class="tag ${i.tag === 'NEW' ? 'blue' : ''}">${i.tag}</span>` : ''}
-    <span class="util-icon ${i.color}">${i.icon}</span><span class="util-label">${escapeHtml(i.title)}</span></a>`).join('');
+    <span class="util-icon ${i.color}">${icon(i.icon, 22)}</span><span class="util-label">${escapeHtml(i.title)}</span></a>`).join('');
   const body = `
     ${seasonStrip()}
     ${userCard}
-    <div class="section-title"><span>✦</span><h2>Tiện ích</h2></div>
+    <div class="section-title">${icon('grid', 18)}<h2>Tiện ích</h2></div>
     <section class="util-grid">${grid}</section>
-    <div class="section-title"><span>💡</span><h2>Khám phá</h2></div>
+    <div class="section-title">${icon('bulb', 18)}<h2>Khám phá</h2></div>
     <section class="tips-card card">
-      <a href="/meo" class="tip-row"><span class="tip-icon">▶</span><div><b>Cách lấy mã cho đơn hàng chưa đủ điều kiện tối thiểu</b><small>Video hướng dẫn · Xem ngay</small></div><span>›</span></a>
+      <a href="/meo" class="tip-row"><span class="tip-icon">${icon('play', 16)}</span><div><b>Cách lấy mã cho đơn hàng chưa đủ điều kiện tối thiểu</b><small>Video hướng dẫn · Xem ngay</small></div><span>›</span></a>
       <div class="divider"></div>
       <a href="/tham-gia-zalo" class="tip-row"><span class="tip-icon zalo">Zalo</span><div><b>Nhóm Zalo hỗ trợ</b><small>Giải đáp thắc mắc · Tham gia ngay</small></div><span>›</span></a>
     </section>
@@ -55,20 +54,20 @@ export function homePage({ user, origin }) {
 export function voucherHubPage({ user, items }) {
   const tickets = items.map((v, idx) => `<a href="${escapeHtml(v.href)}" class="ticket-card theme-${escapeHtml(v.theme)}" data-category="${escapeHtml(v.category)}" data-theme="${escapeHtml(v.theme)}" style="--delay:${idx * 40}ms">
       <div class="ticket-stub"><small>${escapeHtml(v.stub_top)}</small><strong>${escapeHtml(v.stub_num)}</strong><span>${escapeHtml(v.stub_unit)}</span><em>${escapeHtml(v.stub_tag)}</em></div>
-      <div class="ticket-info"><h3>${escapeHtml(v.title)}</h3><p>${escapeHtml(v.subtitle)}</p>${v.note ? `<small>${escapeHtml(v.note)}</small>` : ''}<span class="ticket-cta">Lấy mã →</span></div>
+      <div class="ticket-info"><h3>${escapeHtml(v.title)}</h3><p>${escapeHtml(v.subtitle)}</p>${v.note ? `<small>${escapeHtml(v.note)}</small>` : ''}<span class="ticket-cta">Lấy mã</span></div>
     </a>`).join('');
   const body = `${pageHead('Mã giảm giá', 'Chọn mã phù hợp rồi lấy mã trong vài giây')}
     <div class="filter-row" id="hubFilters"><button class="chip active" data-filter="all">Tất cả</button><button class="chip" data-filter="shopee">Shopee</button><button class="chip" data-filter="voucher">Voucher</button></div>
     <section id="voucherList" class="ticket-list">${tickets}</section>
-    <p class="footnote">Danh sách tự làm mới mỗi 30 giây giống bản gốc.</p>`;
-  return layout({ title: 'Mã Giảm Giá — costeffective.cv', body, user, active: 'deals', pageData: { page: 'hub' } });
+    <p class="footnote">Danh sách tự làm mới mỗi 30 giây.</p>`;
+  return layout({ title: 'Mã Giảm Giá - costeffective.cv', body, user, active: 'deals', pageData: { page: 'hub' } });
 }
 
 export function pointsPage({ user }) {
-  const tabs = [['shopee', '🛍️ Shopee'], ['shopeefood', '🍜 ShopeeFood'], ['tiktok', '🎵 TikTok Shop'], ['lazada', '🟠 Lazada']]
+  const tabs = [['shopee', 'Shopee'], ['shopeefood', 'ShopeeFood'], ['tiktok', 'TikTok Shop'], ['lazada', 'Lazada']]
     .map(([p, label], i) => `<button type="button" class="platform-tab ${i === 0 ? 'active' : ''}" data-platform="${p}">${label}</button>`).join('');
   const body = `${pageHead('Mua hàng tích điểm', 'Dán link sản phẩm để tạo link hoàn điểm', '/')}
-    <section class="steps-strip"><span><b>1</b> Dán link</span><span>→</span><span><b>2</b> Mua hàng</span><span>→</span><span><b>3</b> Chờ duyệt</span><span>→</span><span><b>4</b> Nhận điểm</span></section>
+    <section class="steps-strip"><span><b>1</b> Dán link</span><span><b>2</b> Mua hàng</span><span><b>3</b> Chờ duyệt</span><span><b>4</b> Nhận điểm</span></section>
     <section class="card convert-card">
       <div class="platform-tabs">${tabs}</div>
       <form id="pointsForm" autocomplete="off">
@@ -200,13 +199,13 @@ export function clockPage({ user }) {
 const landings = {
   yt: { title: 'Mã 22% x Shopee', sub: 'Gắn mã YouTube Shopping, tối đa 3TR mỗi đơn', mode: 'async', source: 'YT', sample: 'https://s.shopee.vn/demo-shopee-product', cta: 'Gắn Mã YouTube' },
   yt_lz: { title: 'Mã YT x Lazada', sub: 'Hoàn tiền Lazada qua link YouTube', mode: 'async', source: 'LZ', sample: 'https://www.lazada.vn/products/demo.html', cta: 'Gắn Mã Lazada' },
-  zalo: { title: 'Mã 25% x Shopee', sub: 'Voucher Zalo Video — giảm tới 150K', mode: 'async', source: '25', sample: 'https://s.shopee.vn/demo-zalo-video', cta: 'Gắn Mã 25%' },
-  ma25: { title: 'Mã 25% x Shopee', sub: 'Voucher Zalo Video — giảm tới 150K', mode: 'async', source: '25', sample: 'https://s.shopee.vn/demo-zalo-video', cta: 'Gắn Mã 25%' },
-  'ma-25': { title: 'Mã 25% x Shopee', sub: 'Voucher Zalo Video — giảm tới 150K', mode: 'async', source: '25', sample: 'https://s.shopee.vn/demo-zalo-video', cta: 'Gắn Mã 25%' },
+  zalo: { title: 'Mã 25% x Shopee', sub: 'Voucher Zalo Video, giảm tới 150K', mode: 'async', source: '25', sample: 'https://s.shopee.vn/demo-zalo-video', cta: 'Gắn Mã 25%' },
+  ma25: { title: 'Mã 25% x Shopee', sub: 'Voucher Zalo Video, giảm tới 150K', mode: 'async', source: '25', sample: 'https://s.shopee.vn/demo-zalo-video', cta: 'Gắn Mã 25%' },
+  'ma-25': { title: 'Mã 25% x Shopee', sub: 'Voucher Zalo Video, giảm tới 150K', mode: 'async', source: '25', sample: 'https://s.shopee.vn/demo-zalo-video', cta: 'Gắn Mã 25%' },
   fashion: { title: 'Mã 24% Thời trang', sub: 'Ưu đãi riêng cho ngành thời trang, tối đa 200K', mode: 'sync', source: '', sample: 'https://s.shopee.vn/demo-fashion', cta: 'Gắn Mã Thời Trang' },
   'thoi-trang': { title: 'Mã 24% Thời trang', sub: 'Ưu đãi riêng cho ngành thời trang, tối đa 200K', mode: 'sync', source: '', sample: 'https://s.shopee.vn/demo-fashion', cta: 'Gắn Mã Thời Trang' },
-  fb: { title: 'Mã 24% x Shopee', sub: 'Voucher Facebook — ngành thời trang', mode: 'sync', source: '', sample: 'https://s.shopee.vn/demo-facebook', cta: 'Gắn Mã Facebook' },
-  ig: { title: 'Mã 22% x MXH', sub: 'Voucher Instagram — giảm tới 150K', mode: 'sync', source: '', sample: 'https://s.shopee.vn/demo-instagram', cta: 'Gắn Mã Instagram' },
+  fb: { title: 'Mã 24% x Shopee', sub: 'Voucher Facebook cho ngành thời trang', mode: 'sync', source: '', sample: 'https://s.shopee.vn/demo-facebook', cta: 'Gắn Mã Facebook' },
+  ig: { title: 'Mã 22% x MXH', sub: 'Voucher Instagram, giảm tới 150K', mode: 'sync', source: '', sample: 'https://s.shopee.vn/demo-instagram', cta: 'Gắn Mã Instagram' },
   ma30: { title: 'Mã 30% x Shopee', sub: 'Voucher giảm tới 50K cho đơn từ 0đ', mode: 'claim', source: '', sample: '', cta: 'Mở link lấy mã ngay' },
   'ma-30': { title: 'Mã 30% x Shopee', sub: 'Voucher giảm tới 50K cho đơn từ 0đ', mode: 'claim', source: '', sample: '', cta: 'Mở link lấy mã ngay' },
 };
@@ -215,11 +214,11 @@ export function landingPage({ prefix, user, voucherQuery = '' }) {
   const config = { ...landings[prefix], prefix, voucherEndpoint: `/${prefix}/vouchers${voucherQuery}` };
   const claim = config.mode === 'claim';
   const form = claim
-    ? `<div id="claimWrap"><button class="btn btn-primary btn-block btn-claim" id="claimBtn" type="button">⏳ Đang kiểm tra ưu đãi…</button><div id="claimError" class="notice error" hidden></div></div>`
+    ? `<div id="claimWrap"><button class="btn btn-primary btn-block btn-claim" id="claimBtn" type="button">Đang kiểm tra ưu đãi…</button><div id="claimError" class="notice error" hidden></div></div>`
     : `<form id="convertForm" autocomplete="off">
         <div class="input-action"><input class="input" id="shopee-url" type="text" placeholder="${prefix === 'yt_lz' ? 'Dán link Lazada…' : 'Dán link Shopee từ ứng dụng…'}" aria-label="Link sản phẩm"><button type="button" class="paste-btn" id="pasteBtn">Dán</button></div>
         <div class="sample-row"><button class="chip" type="button" id="sampleUrlBtn">Dùng link mẫu</button><span class="muted small">Tự động gửi sau khi dán link hợp lệ</span></div>
-        <button class="btn btn-primary btn-block" id="convertBtn" type="submit">⚡ ${escapeHtml(config.cta)}</button>
+        <button class="btn btn-primary btn-block" id="convertBtn" type="submit">${icon('bolt', 16)}<span>${escapeHtml(config.cta)}</span></button>
       </form>`;
   const body = `${pageHead(config.title, config.sub, '/')}
     <div id="maintenanceBanner" class="notice amber" hidden></div>
@@ -228,49 +227,49 @@ export function landingPage({ prefix, user, voucherQuery = '' }) {
       <div id="voucher-list" class="voucher-list"></div>
     </section>
     <section class="card convert-card">
-      <div class="section-head"><h3>${claim ? 'Lấy mã giảm giá' : 'Gắn mã cho đơn hàng'}</h3><span class="secure-tag">🔒 An toàn</span></div>
+      <div class="section-head"><h3>${claim ? 'Lấy mã giảm giá' : 'Gắn mã cho đơn hàng'}</h3><span class="secure-tag">${icon('lock', 13)} An toàn</span></div>
       ${form}
       <div id="result-area" class="result-box" hidden></div>
     </section>
     <section id="history-section" class="card history-card" hidden></section>
     <p class="footnote">${claim ? 'Bấm để mở ưu đãi và lấy mã ngay.' : 'Dán link sản phẩm để gắn mã ưu đãi tự động.'}</p>`;
-  return layout({ title: `${config.title} — costeffective.cv`, body, user, active: 'deals', scripts: ['/public/landing.js'], pageData: { landing: config }, bodyClass: 'landing-page' });
+  return layout({ title: `${config.title} - costeffective.cv`, body, user, active: 'deals', scripts: ['/public/landing.js'], pageData: { landing: config }, bodyClass: 'landing-page' });
 }
 
 export function dealsPage({ user }) {
-  const composer = user ? `<details class="composer card"><summary>➕ Đăng deal mới</summary><form id="dealForm"><textarea class="input" name="caption" rows="3" placeholder="Viết nội dung deal, kèm link sản phẩm…" required></textarea><div class="composer-row"><select class="input" name="target_group"><option value="tap-hoa">Tạp hoá</option><option value="voucher">Voucher</option><option value="cong-nghe">Công nghệ</option></select><button class="btn btn-primary" type="submit">Đăng bài</button></div></form></details>` : `<div class="notice amber">Đăng nhập để đăng deal và bình luận. Khách vẫn có thể thích và lưu bài.</div>`;
+  const composer = user ? `<details class="composer card"><summary>${icon('plus', 15)} Đăng deal mới</summary><form id="dealForm"><textarea class="input" name="caption" rows="3" placeholder="Viết nội dung deal, kèm link sản phẩm…" required></textarea><div class="composer-row"><select class="input" name="target_group"><option value="tap-hoa">Tạp hoá</option><option value="voucher">Voucher</option><option value="cong-nghe">Công nghệ</option></select><button class="btn btn-primary" type="submit">Đăng bài</button></div></form></details>` : `<div class="notice amber">Đăng nhập để đăng deal và bình luận. Khách vẫn có thể thích và lưu bài.</div>`;
   const body = `${pageHead('Săn Deal Hot', 'Deal mới mỗi ngày từ các nhóm săn sale', '/')}
-    <div class="deal-tools"><div class="search-wrap"><input class="input" id="dealSearch" type="search" placeholder="Tìm deal theo tên sản phẩm…" aria-label="Tìm deal"><button class="icon-btn" id="clearSearch" type="button" aria-label="Xoá tìm kiếm">✕</button></div><button class="btn btn-soft btn-sm" id="savedBtn" type="button">🔖 Đã lưu <span id="savedCount">0</span></button></div>
+    <div class="deal-tools"><div class="search-wrap"><input class="input" id="dealSearch" type="search" placeholder="Tìm deal theo tên sản phẩm…" aria-label="Tìm deal"><button class="icon-btn" id="clearSearch" type="button" aria-label="Xoá tìm kiếm">${icon('close', 14)}</button></div><button class="btn btn-soft btn-sm" id="savedBtn" type="button">${icon('bookmark', 14)}<span>Đã lưu</span><span id="savedCount">0</span></button></div>
     <div class="deal-tabs" id="dealTabs"><button class="tab active" data-cat="all">Tất cả</button><button class="tab" data-cat="tap-hoa">Tạp hoá</button><button class="tab" data-cat="voucher">Voucher</button><button class="tab" data-cat="cong-nghe">Công nghệ</button></div>
     <button class="new-pill" id="newPill" type="button" hidden></button>
     ${composer}
     <div id="dealFeed" class="deal-feed"><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
     <button class="btn btn-soft btn-block" id="loadMoreBtn" type="button" hidden>Xem thêm deal</button>
-    <div id="commentsBackdrop" class="modal-backdrop" aria-hidden="true"><section class="comment-sheet" role="dialog" aria-modal="true"><button class="modal-close" type="button" id="closeComments">✕</button><h3>Bình luận</h3><div id="commentList" class="comment-list"></div><form id="commentForm"><div class="input-action"><input class="input" id="commentInput" maxlength="500" placeholder="Viết bình luận…" autocomplete="off"><button class="btn btn-primary btn-sm" type="submit">Gửi</button></div><p class="muted small" id="commentLoginHint" hidden>Đăng nhập để gửi bình luận.</p></form></section></div>`;
+    <div id="commentsBackdrop" class="modal-backdrop" aria-hidden="true"><section class="comment-sheet" role="dialog" aria-modal="true"><button class="modal-close" type="button" id="closeComments" aria-label="Đóng">${icon('close', 16)}</button><h3>Bình luận</h3><div id="commentList" class="comment-list"></div><form id="commentForm"><div class="input-action"><input class="input" id="commentInput" maxlength="500" placeholder="Viết bình luận…" autocomplete="off"><button class="btn btn-primary btn-sm" type="submit">Gửi</button></div><p class="muted small" id="commentLoginHint" hidden>Đăng nhập để gửi bình luận.</p></form></section></div>`;
   return layout({ title: 'Săn Deal Hot - costeffective.cv', body, user, active: 'deals', scripts: ['/public/deals.js'], pageData: { loggedIn: !!user, userName: user?.name || '' } });
 }
 
 export function leaderboardPage({ user, lb }) {
-  const medals = ['🥇', '🥈', '🥉'];
+  const medals = ['#1', '#2', '#3'];
   const top = lb.entries.slice(0, 3).map(e => `<div class="podium-item rank-${e.rank}"><div class="podium-avatar" style="--ring:${e.member_rank.tier >= 4 ? '#f59e0b' : e.member_rank.tier >= 2 ? '#3b82f6' : '#94a3b8'}">${escapeHtml(e.name.charAt(0))}</div><span class="medal">${medals[e.rank - 1] || e.rank}</span><b>${escapeHtml(e.name)}</b><span>${Number(e.total_points).toLocaleString('vi-VN')} điểm</span><em>+${Number(e.prize_points).toLocaleString('vi-VN')}đ</em></div>`).join('');
   const rest = lb.entries.slice(3).map(e => `<div class="rank-row ${e.is_me ? 'me' : ''}"><span class="rank-no">#${e.rank}</span><div class="rank-avatar" style="--ring:${e.member_rank.tier >= 2 ? '#3b82f6' : '#94a3b8'}">${escapeHtml(e.name.charAt(0))}</div><div class="grow"><b>${escapeHtml(e.name)}</b><small>${escapeHtml(e.member_rank.name)}${e.is_me ? ' · Bạn' : ''}</small></div><div class="rank-points"><b>${Number(e.total_points).toLocaleString('vi-VN')}</b><small>+${Number(e.prize_points).toLocaleString('vi-VN')}đ</small></div></div>`).join('');
   let standing = '';
-  if (!user) standing = `<section class="card standing-card"><div class="standing-head"><h3>🏁 Thành tích của bạn</h3><span class="muted small">Tháng ${escapeHtml(lb.month.month_label)}</span></div><p>Đăng nhập để xem thứ hạng, khoảng cách điểm và phần thưởng dự kiến của bạn.</p><button class="btn btn-primary btn-sm" type="button" data-open-auth>Đăng nhập ngay</button></section>`;
+  if (!user) standing = `<section class="card standing-card"><div class="standing-head"><h3>${icon('flag', 16)} Thành tích của bạn</h3><span class="muted small">Tháng ${escapeHtml(lb.month.month_label)}</span></div><p>Đăng nhập để xem thứ hạng, khoảng cách điểm và phần thưởng dự kiến của bạn.</p><button class="btn btn-primary btn-sm" type="button" data-open-auth>Đăng nhập ngay</button></section>`;
   else {
     const ms = lb.my_standing;
-    standing = `<section class="card standing-card"><div class="standing-head"><h3>🏁 Thành tích của bạn</h3><span class="muted small">Tháng ${escapeHtml(lb.month.month_label)}</span></div>${ms && ms.ranked ? `<div class="standing-grid"><div><span>Hạng hiện tại</span><b>#${ms.rank}</b></div><div><span>Điểm tạm tính</span><b>${Number(ms.total_points).toLocaleString('vi-VN')}</b></div><div><span>Số đơn hợp lệ</span><b>${ms.order_count}</b></div><div><span>Thưởng dự kiến</span><b>+${Number(ms.prize_points || 0).toLocaleString('vi-VN')}đ</b></div></div><p class="muted small">${ms.rank <= 10 ? `Bạn đang trong Top 10, tiếp tục giữ phong độ nhé!` : `Còn thiếu ${Number(ms.gap_to_top10 || 0).toLocaleString('vi-VN')} điểm để vào Top 10.`}</p>` : `<p>Bạn chưa có điểm trong tháng ${escapeHtml(lb.month.month_label)}. Mua sắm qua Tích điểm để tham gia đua top nhận thưởng tới 500.000đ!</p><a class="btn btn-primary btn-sm" href="/tich-diem">Mua ngay</a>`}</section>`;
+    standing = `<section class="card standing-card"><div class="standing-head"><h3>${icon('flag', 16)} Thành tích của bạn</h3><span class="muted small">Tháng ${escapeHtml(lb.month.month_label)}</span></div>${ms && ms.ranked ? `<div class="standing-grid"><div><span>Hạng hiện tại</span><b>#${ms.rank}</b></div><div><span>Điểm tạm tính</span><b>${Number(ms.total_points).toLocaleString('vi-VN')}</b></div><div><span>Số đơn hợp lệ</span><b>${ms.order_count}</b></div><div><span>Thưởng dự kiến</span><b>+${Number(ms.prize_points || 0).toLocaleString('vi-VN')}đ</b></div></div><p class="muted small">${ms.rank <= 10 ? `Bạn đang trong Top 10, tiếp tục giữ phong độ nhé!` : `Còn thiếu ${Number(ms.gap_to_top10 || 0).toLocaleString('vi-VN')} điểm để vào Top 10.`}</p>` : `<p>Bạn chưa có điểm trong tháng ${escapeHtml(lb.month.month_label)}. Mua sắm qua Tích điểm để tham gia đua top nhận thưởng tới 500.000đ!</p><a class="btn btn-primary btn-sm" href="/tich-diem">Mua ngay</a>`}</section>`;
   }
   const body = `<section class="lb-hero">
-      <div class="lb-top"><a class="back-btn light" href="/" aria-label="Quay lại">‹</a><span class="lb-pill">🔥 ${escapeHtml(lb.month.phase_label)}</span></div>
+      <div class="lb-top"><a class="back-btn light" href="/" aria-label="Quay lại">‹</a><span class="lb-pill">${escapeHtml(lb.month.phase_label)}</span></div>
       <span class="eyebrow" style="color:#ffe0cf">COST-EFFECTIVE LEADERBOARD</span>
       <h1>Đua Top Điểm Tháng ${escapeHtml(lb.month.month_label)}</h1>
-      <p>Tích điểm mua sắm mỗi ngày — chinh phục bảng xếp hạng và nhận thưởng vào ví!</p>
+      <p>Tích điểm mua sắm mỗi ngày, chinh phục bảng xếp hạng và nhận thưởng vào ví.</p>
       <div class="countdown-box"><small>${escapeHtml(lb.month.countdown_label)}</small><strong id="lbCountdown">--:--:--</strong></div>
     </section>
-    <section class="card podium-card"><div class="section-head"><h3>🏆 Top 3 dẫn đầu</h3><span class="muted small">Cập nhật ${escapeHtml(lb.last_updated_at)}</span></div><div class="podium">${top}</div></section>
+    <section class="card podium-card"><div class="section-head"><h3>Top 3 dẫn đầu</h3><span class="muted small">Cập nhật ${escapeHtml(lb.last_updated_at)}</span></div><div class="podium">${top}</div></section>
     <section class="card rank-list-card"><div class="section-head"><h3>Bảng xếp hạng</h3><span class="muted small">Top 4 – 10</span></div>${rest}</section>
     ${standing}
-    <section class="card prize-card"><h3>🎁 Cơ cấu giải thưởng</h3><div class="prize-grid"><div><span>Top 1</span><b>500.000đ</b></div><div><span>Top 2</span><b>300.000đ</b></div><div><span>Top 3</span><b>200.000đ</b></div><div><span>Top 4–5</span><b>100.000đ</b></div><div><span>Top 6–10</span><b>50.000đ</b></div><div class="total"><span>Tổng giải</span><b>1.450.000đ</b></div></div><p class="muted small">Điểm xếp hạng tạm tính gồm điểm Đã duyệt + Chờ duyệt của các đơn phát sinh trong tháng. Kết quả cuối chỉ tính đơn Đã duyệt.</p></section>`;
+    <section class="card prize-card"><h3>Cơ cấu giải thưởng</h3><div class="prize-grid"><div><span>Top 1</span><b>500.000đ</b></div><div><span>Top 2</span><b>300.000đ</b></div><div><span>Top 3</span><b>200.000đ</b></div><div><span>Top 4–5</span><b>100.000đ</b></div><div><span>Top 6–10</span><b>50.000đ</b></div><div class="total"><span>Tổng giải</span><b>1.450.000đ</b></div></div><p class="muted small">Điểm xếp hạng tạm tính gồm điểm Đã duyệt + Chờ duyệt của các đơn phát sinh trong tháng. Kết quả cuối chỉ tính đơn Đã duyệt.</p></section>`;
   return layout({ title: 'Đua Top Điểm Tháng - costeffective.cv', body, user, active: 'home', pageData: { leaderboard: { countdown: lb.month.countdown_target } } });
 }
 
@@ -279,15 +278,15 @@ export function profilePage({ user }) {
     : `${pageHead('Tài khoản cá nhân', 'Quản lý hồ sơ và ví điểm của bạn', '/')}
       <section class="profile-card card">
         <div class="profile-top"><div class="avatar-lg" style="background:${user.rank.accent}">${escapeHtml(user.name.charAt(0).toUpperCase())}</div><div><h2>${escapeHtml(user.name)}</h2><span class="rank-pill" style="--accent:${user.rank.accent}">${escapeHtml(user.rank.name)}</span><p class="muted small">${escapeHtml(user.email)}</p></div></div>
-        <div class="wallet-grid"><a href="/thong-ke"><span>✦ Điểm tích luỹ</span><b class="mask-value" data-real="${formatVnd(user.points)}">********</b></a><a href="/thong-ke"><span>◷ Chờ duyệt</span><b class="mask-value" data-real="${formatVnd(user.points_pending)}">********</b></a><button class="eye-btn" type="button" data-toggle-balance>👁</button></div>
+        <div class="wallet-grid"><a href="/thong-ke"><span>Điểm tích luỹ</span><b class="mask-value" data-real="${formatVnd(user.points)}">********</b></a><a href="/thong-ke"><span>Chờ duyệt</span><b class="mask-value" data-real="${formatVnd(user.points_pending)}">********</b></a><button class="eye-btn" type="button" data-toggle-balance aria-label="Ẩn hoặc hiện điểm">${icon('eye', 16)}</button></div>
       </section>
       <section class="card account-card"><h3>Thông tin chung</h3>
         <form id="phoneForm" class="phone-form"><label>Số điện thoại<input class="input" id="phoneInput" name="phone" value="${escapeHtml(user.phone_number || '')}" placeholder="Chưa cập nhật" inputmode="tel"></label><button class="btn btn-soft" type="submit">Lưu</button></form>
-        <a class="menu-row" href="/hang-thanh-vien"><span>🏅 Hạng thành viên</span><b>${escapeHtml(user.rank.name)} ›</b></a>
-        <a class="menu-row" href="/gioi-thieu"><span>👥 Giới thiệu bạn mới</span><b>Nhận 30% ›</b></a>
-        <a class="menu-row" href="/doi-qua"><span>🎁 Đổi quà &amp; rút tiền</span><b>›</b></a>
-        <a class="menu-row" href="/thong-bao"><span>🔔 Thông báo</span><b>›</b></a>
-        <a class="menu-row" href="/chinh-sach-bao-mat"><span>🛡️ Chính sách bảo mật</span><b>›</b></a>
+        <a class="menu-row" href="/hang-thanh-vien"><span class="menu-label">${icon('medal', 17)} Hạng thành viên</span><b>${escapeHtml(user.rank.name)} ›</b></a>
+        <a class="menu-row" href="/gioi-thieu"><span class="menu-label">${icon('users', 17)} Giới thiệu bạn mới</span><b>Nhận 30% ›</b></a>
+        <a class="menu-row" href="/doi-qua"><span class="menu-label">${icon('gift', 17)} Đổi quà &amp; rút tiền</span><b>›</b></a>
+        <a class="menu-row" href="/thong-bao"><span class="menu-label">${icon('bell', 17)} Thông báo</span><b>›</b></a>
+        <a class="menu-row" href="/chinh-sach-bao-mat"><span class="menu-label">${icon('shield', 17)} Chính sách bảo mật</span><b>›</b></a>
       </section>
       <button class="btn btn-danger-outline btn-block" type="button" data-logout>Đăng xuất tài khoản</button>`;
   return layout({ title: 'Tài khoản cá nhân - costeffective.cv', body, user, active: 'profile' });
@@ -320,12 +319,12 @@ export function rankPage({ user }) {
 export function notificationsPage({ user, notifications }) {
   if (!user) return layout({ title: 'Thông báo - costeffective.cv', body: `${pageHead('Thông báo', 'Cập nhật đơn hàng và phần thưởng', '/')}${loginPrompt('Đăng nhập để xem thông báo', 'Theo dõi duyệt đơn, cộng điểm, đổi quà và các chương trình ưu đãi.')}`, user, active: 'home' });
   const unread = notifications.filter(n => !n.is_read).length;
-  const icons = { approved: '✓', pending: '◷', rejected: '✕', reward: '🎁', success: '🎁', info: '🔔' };
+  const icons = { approved: icon('check', 16), pending: icon('clock', 16), rejected: icon('close', 16), reward: icon('gift', 16), success: icon('gift', 16), info: icon('bell', 16) };
   const cards = notifications.length ? notifications.map(n => `<div class="noti-item ${!n.is_read ? 'unread' : ''}" data-noti-id="${n.id}" data-noti-url="${escapeHtml(n.url || '')}">
-      <span class="noti-icon ${escapeHtml(n.type)}">${icons[n.type] || '🔔'}</span>
+      <span class="noti-icon ${escapeHtml(n.type)}">${icons[n.type] || icon('bell', 16)}</span>
       <div class="grow"><b>${escapeHtml(n.title)}</b><p>${escapeHtml(n.message || '')}</p><small>${new Date(n.created_at).toLocaleString('vi-VN')}</small></div>
       ${!n.is_read ? '<i class="unread-dot"></i>' : ''}
-    </div>`).join('') : `<div class="empty-state"><div class="empty-icon">🔔</div><h3>Chưa có thông báo</h3><p>Khi bạn có đơn hàng hoặc phần thưởng mới, thông tin sẽ xuất hiện tại đây.</p></div>`;
+    </div>`).join('') : `<div class="empty-state"><div class="empty-icon">${icon('bell', 32)}</div><h3>Chưa có thông báo</h3><p>Khi bạn có đơn hàng hoặc phần thưởng mới, thông tin sẽ xuất hiện tại đây.</p></div>`;
   const body = `${pageHead('Thông báo', 'Cập nhật đơn hàng và phần thưởng', '/')}
     <div class="noti-summary"><span><b id="unreadCount">${unread}</b> chưa đọc</span><button class="btn btn-soft btn-sm" type="button" data-read-all ${unread ? '' : 'hidden'}>Đọc tất cả</button></div>
     <section id="notiList" class="card noti-list">${cards}</section>`;
@@ -334,24 +333,24 @@ export function notificationsPage({ user, notifications }) {
 
 export function rewardsPage({ user, redemptions }) {
   if (!user) return layout({ title: 'Đổi quà & Rút tiền - costeffective.cv', body: `${pageHead('Đổi quà & Rút tiền', 'Dùng điểm thưởng đổi quà và rút tiền', '/')}${loginPrompt('Đăng nhập để đổi quà', 'Kiểm tra số dư điểm thưởng, đổi thẻ cào điện thoại và rút tiền về tài khoản ngân hàng!')}`, user, active: 'rewards' });
-  const rewardCards = REWARDS.map(r => `<article class="reward-card" style="--delay:${Number(r.id.replace(/\D/g, '')) || 0}ms"><div class="reward-icon">${r.icon}</div><div class="grow"><h3>${escapeHtml(r.title)}</h3><small>${escapeHtml(r.note)}</small></div><div class="reward-foot"><b>${formatVnd(r.cost)}</b><button class="btn btn-primary btn-sm reward-btn" type="button" data-reward="${r.id}">${r.kind === 'cash' ? 'Rút tiền' : 'Đổi ngay'}</button></div></article>`).join('');
-  const history = redemptions.length ? redemptions.slice().reverse().map(r => `<div class="history-row"><span class="noti-icon reward">🎁</span><div class="grow"><b>${escapeHtml(r.title)}</b><small>${new Date(r.created_at).toLocaleString('vi-VN')}</small></div><div class="right"><b>-${formatVnd(r.cost)}</b><small class="status-pill">Đang xử lý</small></div></div>`).join('') : `<div class="empty-state small"><p>Chưa có giao dịch đổi quà nào.</p></div>`;
+  const rewardCards = REWARDS.map(r => `<article class="reward-card" style="--delay:${Number(r.id.replace(/\D/g, '')) || 0}ms"><div class="reward-icon">${icon(r.kind === 'cash' ? 'coin' : 'gift', 20)}</div><div class="grow"><h3>${escapeHtml(r.title)}</h3><small>${escapeHtml(r.note)}</small></div><div class="reward-foot"><b>${formatVnd(r.cost)}</b><button class="btn btn-primary btn-sm reward-btn" type="button" data-reward="${r.id}">${r.kind === 'cash' ? 'Rút tiền' : 'Đổi ngay'}</button></div></article>`).join('');
+  const history = redemptions.length ? redemptions.slice().reverse().map(r => `<div class="history-row"><span class="noti-icon reward">${icon('gift', 16)}</span><div class="grow"><b>${escapeHtml(r.title)}</b><small>${new Date(r.created_at).toLocaleString('vi-VN')}</small></div><div class="right"><b>-${formatVnd(r.cost)}</b><small class="status-pill">Đang xử lý</small></div></div>`).join('') : `<div class="empty-state small"><p>Chưa có giao dịch đổi quà nào.</p></div>`;
   const body = `${pageHead('Đổi quà & Rút tiền', 'Dùng điểm thưởng đổi quà và rút tiền', '/')}
-    <section class="wallet-card"><span class="eyebrow" style="color:#ffe0cf">VÍ ĐIỂM COST-EFFECTIVE</span><div class="wallet-amount"><small>Điểm khả dụng</small><strong class="mask-value" data-real="${formatVnd(user.points)}">********</strong><button class="eye-btn light" type="button" data-toggle-balance aria-label="Ẩn hiện điểm">👁</button></div><div class="wallet-stats"><div><span>Chờ duyệt</span><b>${formatVnd(user.points_pending)}</b></div><div><span>Hạng thành viên</span><b>${escapeHtml(user.rank.name)}</b></div></div></section>
-    <div class="section-title"><span>🎁</span><h2>Kho phần quà</h2></div>
+    <section class="wallet-card"><span class="eyebrow" style="color:#ffe0cf">VÍ ĐIỂM COST-EFFECTIVE</span><div class="wallet-amount"><small>Điểm khả dụng</small><strong class="mask-value" data-real="${formatVnd(user.points)}">********</strong><button class="eye-btn light" type="button" data-toggle-balance aria-label="Ẩn hiện điểm">${icon('eye', 16)}</button></div><div class="wallet-stats"><div><span>Chờ duyệt</span><b>${formatVnd(user.points_pending)}</b></div><div><span>Hạng thành viên</span><b>${escapeHtml(user.rank.name)}</b></div></div></section>
+    <div class="section-title">${icon('gift', 18)}<h2>Kho phần quà</h2></div>
     <section class="reward-list">${rewardCards}</section>
     <section class="card rules-card"><h3>Lưu ý khi đổi quà</h3><p>Điểm sẽ bị trừ ngay khi tạo lệnh. Thẻ cào được xử lý trong vài phút; rút tiền về ngân hàng mất 1–3 ngày làm việc.</p></section>
-    <div class="section-title"><span>🧾</span><h2>Lịch sử đổi quà</h2></div>
+    <div class="section-title">${icon('receipt', 18)}<h2>Lịch sử đổi quà</h2></div>
     <section class="card history-card">${history}</section>`;
   return layout({ title: 'Đổi quà & Rút tiền - costeffective.cv', body, user, active: 'rewards' });
 }
 
 export function statsPage({ user, orders }) {
   if (!user) return layout({ title: 'Điểm tích luỹ - costeffective.cv', body: `${pageHead('Điểm tích luỹ', 'Theo dõi đơn hàng và điểm thưởng', '/')}${loginPrompt('Đăng nhập để xem điểm', 'Theo dõi điểm chờ duyệt, điểm đã duyệt và lịch sử đơn hàng của bạn.')}`, user, active: 'home' });
-  const rows = orders.map(o => `<div class="history-row"><span class="noti-icon ${o.status === 'approved' ? 'approved' : 'pending'}">${o.status === 'approved' ? '✓' : '◷'}</span><div class="grow"><b>${escapeHtml(o.title)}</b><small>#${escapeHtml(o.id)} · ${new Date(o.created_at).toLocaleDateString('vi-VN')}</small></div><div class="right"><b class="green">+${Number(o.points).toLocaleString('vi-VN')}đ</b><small>${o.status === 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}</small></div></div>`).join('');
+  const rows = orders.map(o => `<div class="history-row"><span class="noti-icon ${o.status === 'approved' ? 'approved' : 'pending'}">${o.status === 'approved' ? icon('check', 16) : icon('clock', 16)}</span><div class="grow"><b>${escapeHtml(o.title)}</b><small>#${escapeHtml(o.id)} · ${new Date(o.created_at).toLocaleDateString('vi-VN')}</small></div><div class="right"><b class="green">+${Number(o.points).toLocaleString('vi-VN')}đ</b><small>${o.status === 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}</small></div></div>`).join('');
   const body = `${pageHead('Điểm tích luỹ', 'Theo dõi đơn hàng và điểm thưởng', '/')}
-    <section class="wallet-card"><span class="eyebrow" style="color:#ffe0cf">VÍ ĐIỂM COST-EFFECTIVE</span><div class="wallet-amount"><small>Tổng điểm khả dụng</small><strong class="mask-value" data-real="${formatVnd(user.points)}">********</strong><button class="eye-btn light" type="button" data-toggle-balance>👁</button></div><div class="wallet-stats"><div><span>Đã duyệt</span><b>${formatVnd(user.points)}</b></div><div><span>Chờ duyệt</span><b>${formatVnd(user.points_pending)}</b></div></div></section>
-    <div class="section-title"><span>📦</span><h2>Đơn hàng gần đây</h2></div>
+    <section class="wallet-card"><span class="eyebrow" style="color:#ffe0cf">VÍ ĐIỂM COST-EFFECTIVE</span><div class="wallet-amount"><small>Tổng điểm khả dụng</small><strong class="mask-value" data-real="${formatVnd(user.points)}">********</strong><button class="eye-btn light" type="button" data-toggle-balance aria-label="Ẩn hiện điểm">${icon('eye', 16)}</button></div><div class="wallet-stats"><div><span>Đã duyệt</span><b>${formatVnd(user.points)}</b></div><div><span>Chờ duyệt</span><b>${formatVnd(user.points_pending)}</b></div></div></section>
+    <div class="section-title">${icon('box', 18)}<h2>Đơn hàng gần đây</h2></div>
     <section class="card history-card">${rows}</section>
     <div class="notice amber">Đơn được cập nhật sau 24–48 giờ kể từ khi đặt và thanh toán thành công. Điểm chờ duyệt thường được duyệt sau 7–15 ngày.</div>`;
   return layout({ title: 'Điểm tích luỹ - costeffective.cv', body, user, active: 'home' });
@@ -372,13 +371,13 @@ export function tipsPage({ user }) {
 
 export function deleteAccountPage({ user }) {
   const body = `${pageHead('Yêu cầu xoá tài khoản', 'Hành động không thể hoàn tác', '/ca-nhan')}
-    <section class="card prose-card"><div class="empty-icon">🗑️</div><h2>Xoá vĩnh viễn tài khoản?</h2><p>Toàn bộ điểm tích luỹ, lịch sử đơn hàng, thông báo và quyền lợi thành viên của ${user ? `<b>${escapeHtml(user.email)}</b>` : 'tài khoản hiện tại'} sẽ bị xoá. Bạn không thể khôi phục sau khi xác nhận.</p><div class="notice amber">Hệ thống giữ lại mã thiết bị trên trình duyệt để chống lạm dụng referral.</div>${user ? `<button class="btn btn-danger btn-block" type="button" id="deleteAccountBtn">Xoá tài khoản của tôi</button>` : `<button class="btn btn-primary btn-block" type="button" data-open-auth>Đăng nhập để tiếp tục</button>`}</section>`;
+    <section class="card prose-card"><div class="empty-icon">${icon('trash', 32)}</div><h2>Xoá vĩnh viễn tài khoản?</h2><p>Toàn bộ điểm tích luỹ, lịch sử đơn hàng, thông báo và quyền lợi thành viên của ${user ? `<b>${escapeHtml(user.email)}</b>` : 'tài khoản hiện tại'} sẽ bị xoá. Bạn không thể khôi phục sau khi xác nhận.</p><div class="notice amber">Hệ thống giữ lại mã thiết bị trên trình duyệt để chống lạm dụng referral.</div>${user ? `<button class="btn btn-danger btn-block" type="button" id="deleteAccountBtn">Xoá tài khoản của tôi</button>` : `<button class="btn btn-primary btn-block" type="button" data-open-auth>Đăng nhập để tiếp tục</button>`}</section>`;
   return layout({ title: 'Yêu cầu xoá tài khoản - costeffective.cv', body, user, active: '' });
 }
 
 export function taiAppPage({ user }) {
   const body = `${pageHead('Tải App costeffective.cv', 'Dùng bản web ngay trên điện thoại', '/')}
-    <section class="card app-download-card"><img src="/public/logo.jpg" alt="costeffective.cv" width="92" height="92"><h2>costeffective.cv — Gắn mã &amp; Mua sắm</h2><p>Ứng dụng Android/iOS đang hoàn thiện; bản web có đủ voucher, tích điểm và săn deal.</p><a class="btn btn-primary btn-block" href="/">Mở bản web</a></section>`;
+    <section class="card app-download-card"><img src="/public/logo.jpg" alt="costeffective.cv" width="92" height="92"><h2>costeffective.cv: Gắn mã &amp; Mua sắm</h2><p>Ứng dụng Android/iOS đang hoàn thiện; bản web có đủ voucher, tích điểm và săn deal.</p><a class="btn btn-primary btn-block" href="/">Mở bản web</a></section>`;
   return layout({ title: 'Tải App costeffective.cv', body, user, active: '' });
 }
 
@@ -397,6 +396,6 @@ export function adminDashboardPage({ user, store }) {
 }
 
 export function notFoundPage({ user, path }) {
-  const body = `<section class="card empty-state"><div class="empty-icon">🧭</div><h1>404</h1><p>Không tìm thấy trang <code>${escapeHtml(path)}</code>.</p><a class="btn btn-primary" href="/">Về trang chủ</a></section>`;
+  const body = `<section class="card empty-state"><div class="empty-icon">${icon('compass', 32)}</div><h1>404</h1><p>Không tìm thấy trang <code>${escapeHtml(path)}</code>.</p><a class="btn btn-primary" href="/">Về trang chủ</a></section>`;
   return layout({ title: 'Không tìm thấy trang - costeffective.cv', body, user, active: '' });
 }

@@ -155,7 +155,7 @@
     btn.disabled = true;
     try {
       await api('/auth/logout', { method: 'POST' });
-      try { sessionStorage.removeItem('gm_hide_balance'); } catch (e) {}
+      try { sessionStorage.removeItem('ce_hide_balance'); } catch (e) {}
       toast('Đã đăng xuất', 'success', 800);
       setTimeout(function () { window.location.href = '/'; }, 350);
     } catch (e) { toast('Không thể đăng xuất', 'error'); btn.disabled = false; }
@@ -164,7 +164,7 @@
   // Balance masking
   function maskBalance() {
     var hidden = true;
-    try { hidden = sessionStorage.getItem('gm_hide_balance') !== '0'; } catch (e) {}
+    try { hidden = sessionStorage.getItem('ce_hide_balance') !== '0'; } catch (e) {}
     $$('.mask-value').forEach(function (el) { el.textContent = hidden ? '********' : (el.dataset.real || '0đ'); });
     $$('[data-toggle-balance]').forEach(function (el) { el.textContent = hidden ? '🙈' : '👁'; el.setAttribute('aria-pressed', hidden ? 'true' : 'false'); });
   }
@@ -173,8 +173,8 @@
     if (!btn) return;
     event.stopPropagation();
     var hidden = false;
-    try { hidden = sessionStorage.getItem('gm_hide_balance') !== '0'; } catch (e) {}
-    try { sessionStorage.setItem('gm_hide_balance', hidden ? '0' : '1'); } catch (e) {}
+    try { hidden = sessionStorage.getItem('ce_hide_balance') !== '0'; } catch (e) {}
+    try { sessionStorage.setItem('ce_hide_balance', hidden ? '0' : '1'); } catch (e) {}
     maskBalance();
   });
   maskBalance();

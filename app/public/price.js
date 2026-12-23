@@ -17,8 +17,8 @@
   var historyToggle = el('togglePriceHistory');
   var historyClear = el('clearPriceHistory');
 
-  var HISTORY_KEY = 'gm_price_history_v1';
-  var LAST_RESULT_KEY = 'gm_price_last_result_v1';
+  var HISTORY_KEY = 'ce_price_history_v1';
+  var LAST_RESULT_KEY = 'ce_price_last_result_v1';
   var RESULT_TTL = 24 * 60 * 60 * 1000;
   var REQUEST_TIMEOUT = 45000;
   var idleSubmitText = submitBtn.textContent;

@@ -68,7 +68,7 @@ export function createSeed(nowMs = Date.now()) {
     is_pinned: pinned, pinned_at: pinned ? nowSec - 300 : 0,
   });
   return {
-    meta: { version: 1, createdAt: nowIso, clone: true },
+    meta: { version: 1, createdAt: nowIso },
     nextUserId: 3,
     nextDealId: 1009,
     nextCommentId: 3,
@@ -130,13 +130,13 @@ export function createSeed(nowMs = Date.now()) {
       { href: '/fb', category: 'shopee', theme: 'fb', stub_top: 'GIẢM', stub_num: '24', stub_unit: '%', stub_tag: 'Ngành thời trang', title: 'Giảm tối đa 200k', subtitle: 'Đơn từ 50k', note: 'Chỉ áp dụng ngành thời trang' },
     ],
     deals: [
-      deal(1001, '🔥 Mã giảm 30% tối đa 50K cho đơn từ 0đ — lấy mã ngay trước khi hết lượt: https://costeffective.cv/ma30', 'voucher', 'zalo', 'Costeffective Voucher VIP', 4, true),
+      deal(1001, 'Mã giảm 30% tối đa 50K cho đơn từ 0đ, lấy mã ngay trước khi hết lượt: https://costeffective.cv/ma30', 'voucher', 'zalo', 'Costeffective Voucher VIP', 4, true),
       deal(1002, 'Nồi chống dính đáy từ AMERCOOK LUNA SOL size 20/24cm đang giảm sâu, thêm mã 22% cực hời: https://costeffective.cv/deal/demo01', 'tap-hoa', 'zalo', 'Costeffective Tạp Hoá', 12),
-      deal(1003, 'Tai nghe Bluetooth chống ồn, pin 40 giờ — giá chỉ 199K, bảo hành 12 tháng: https://costeffective.cv/deal/demo02', 'cong-nghe', 'telegram', 'Cuồng Tai Nghe - True Wireless', 25),
+      deal(1003, 'Tai nghe Bluetooth chống ồn, pin 40 giờ, giá chỉ 199K, bảo hành 12 tháng: https://costeffective.cv/deal/demo02', 'cong-nghe', 'telegram', 'Cuồng Tai Nghe - True Wireless', 25),
       deal(1004, 'Áo khoác gió 2 lớp chống nước, form unisex, mã giảm thêm 24% ngành thời trang: https://costeffective.cv/deal/demo03', 'voucher', 'zalo', 'Costeffective Voucher VIP', 38, false, true),
       deal(1005, 'Combo 4 gói bông tẩy trang DRMIJU 160×4 miếng, dùng cả năm chỉ 87K: https://costeffective.cv/deal/demo04', 'tap-hoa', 'zalo', 'Costeffective Tạp Hoá', 52),
       deal(1006, 'Sạc dự phòng 20.000mAh sạc nhanh 22.5W, màn hình LED, giá sốc 259K: https://costeffective.cv/deal/demo05', 'cong-nghe', 'telegram', 'Hội Săn Deal Công Nghệ', 70),
-      deal(1007, 'Sữa chua uống KUN thùng 48 lốc — có mã 100K, tính ra chưa tới 5K/lốc: https://costeffective.cv/deal/demo06', 'voucher', 'zalo', 'Costeffective Voucher VIP', 95),
+      deal(1007, 'Sữa chua uống KUN thùng 48 lốc, có mã 100K, tính ra chưa tới 5K/lốc: https://costeffective.cv/deal/demo06', 'voucher', 'zalo', 'Costeffective Voucher VIP', 95),
       deal(1008, 'Giấy ăn Elene khuyến mãi 5 bịch lớn, áp mã còn 35K: https://costeffective.cv/deal/demo07', 'tap-hoa', 'zalo', 'Costeffective Tạp Hoá', 130),
     ],
     likes: [{ deal_id: 1001, actor: 'seed-1' }, { deal_id: 1001, actor: 'seed-2' }, { deal_id: 1002, actor: 'seed-3' }],

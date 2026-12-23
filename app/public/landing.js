@@ -13,7 +13,7 @@
   var hasLink = true;
   var loading = false;
   var pollTimer = null;
-  var historyKey = 'gm_history_' + prefix;
+  var historyKey = 'ce_history_' + prefix;
 
   function esc(v) { return gm.escapeHtml(v); }
 

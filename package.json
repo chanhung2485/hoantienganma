@@ -1,7 +1,7 @@
 {
-  "name": "hoantienganma",
+  "name": "costeffective",
   "version": "1.0.0",
-  "description": "Nền tảng hoàn tiền, săn deal, mã giảm giá và theo dõi lịch sử giá Shopee — SSR Node.js thuần không dependency, kèm tài liệu kiến trúc & OpenAPI 3.0.",
+  "description": "Nền tảng hoàn tiền, săn deal, mã giảm giá và theo dõi lịch sử giá Shopee bằng Node.js thuần không dependency.",
   "type": "module",
   "main": "app/server.mjs",
   "engines": {
@@ -12,14 +12,6 @@
     "test": "node app/smoke-test.mjs",
     "test:ui": "node app/ui-smoke.mjs"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/chanhung2485/hoantienganma.git"
-  },
-  "bugs": {
-    "url": "https://github.com/chanhung2485/hoantienganma/issues"
-  },
-  "homepage": "https://github.com/chanhung2485/hoantienganma#readme",
   "keywords": [
     "nodejs",
     "ssr",
@@ -28,8 +20,7 @@
     "voucher",
     "shopee",
     "deal-hunter",
-    "price-history",
-    "openapi"
+    "price-history"
   ],
   "author": "chanhung2485",
   "license": "MIT"

@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 const ALLOWED_DAYS = new Set([30, 90, 180]);
 const SHOPEE_HOST_RE = /(?:^|\.)(?:shopee\.vn|shp\.ee)$/i;
 const SHORTLINK_HOST_RE = /^(?:s\.shopee\.vn|vn\.shp\.ee|shp\.ee)$/i;
-const UPSTREAM_URL = process.env.PRICE_HISTORY_UPSTREAM || 'https://ganma.vn/api/price-history';
+const UPSTREAM_URL = process.env.PRICE_HISTORY_UPSTREAM || '';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const CACHE_MAX = 200;
 const cache = new Map();
@@ -173,35 +173,36 @@ export async function fetchPriceHistory(rawUrl, daysInput, origin = '') {
     return mock;
   }
 
-  // shortcut: proxies ganma.vn's public price-history endpoint; replace with own crawler/DB when scaling
-  try {
-    const endpoint = `${UPSTREAM_URL}?${new URLSearchParams({ url: canonicalUrl, days: String(days) })}`;
-    const res = await fetch(endpoint, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(15000),
-    });
-    const payload = await res.json().catch(() => null);
-    if (res.status >= 400 && res.status < 500) {
-      const detail = payload && typeof payload.detail === 'string'
-        ? payload.detail
-        : 'Vui lòng dán link sản phẩm Shopee hợp lệ (https).';
-      throw new PriceHistoryError(res.status, detail);
+  if (UPSTREAM_URL) {
+    try {
+      const endpoint = `${UPSTREAM_URL}?${new URLSearchParams({ url: canonicalUrl, days: String(days) })}`;
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(15000),
+      });
+      const payload = await res.json().catch(() => null);
+      if (res.status >= 400 && res.status < 500) {
+        const detail = payload && typeof payload.detail === 'string'
+          ? payload.detail
+          : 'Vui lòng dán link sản phẩm Shopee hợp lệ (https).';
+        throw new PriceHistoryError(res.status, detail);
+      }
+      if (res.ok && payload && typeof payload === 'object') {
+        const normalized = {
+          name: typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim() : 'Sản phẩm Shopee',
+          points: normalizePoints(payload.points),
+          days,
+          item_id: String(payload.item_id || itemId || ''),
+          image: typeof payload.image === 'string' ? payload.image : '',
+          product_url: typeof payload.product_url === 'string' && payload.product_url ? payload.product_url : canonicalUrl,
+        };
+        setCached(cacheKey, normalized);
+        return normalized;
+      }
+    } catch (err) {
+      if (err instanceof PriceHistoryError) throw err;
     }
-    if (res.ok && payload && typeof payload === 'object') {
-      const normalized = {
-        name: typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim() : 'Sản phẩm Shopee',
-        points: normalizePoints(payload.points),
-        days,
-        item_id: String(payload.item_id || itemId || ''),
-        image: typeof payload.image === 'string' ? payload.image : '',
-        product_url: typeof payload.product_url === 'string' && payload.product_url ? payload.product_url : canonicalUrl,
-      };
-      setCached(cacheKey, normalized);
-      return normalized;
-    }
-  } catch (err) {
-    if (err instanceof PriceHistoryError) throw err;
   }
 
   const fb = fallbackHistory(canonicalUrl, days, origin);

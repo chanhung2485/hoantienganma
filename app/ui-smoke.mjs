@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:8787';
 const DEBUG_PORT = 9333;
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gm-clone-cdp-'));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'costeffective-cdp-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, '--window-size=520,1000', '--no-first-run', '--disable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function waitPort() {

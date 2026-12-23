@@ -29,8 +29,8 @@ if (!store.sessionsRevokedBefore) store.sessionsRevokedBefore = {};
 const secret = sessionSecret();
 const otpStore = new Map();
 const jobs = new Map();
-const COOKIE_SESSION = 'gm_session';
-const COOKIE_GUEST = 'gm_gid';
+const COOKIE_SESSION = 'ce_session';
+const COOKIE_GUEST = 'ce_gid';
 
 // ---------- Low-level helpers ----------
 function parseCookies(req) {
@@ -178,7 +178,7 @@ function addNotification(userId, title, message, type = 'info', url = '/thong-ba
 }
 function productForUrl(url, prefix = '') {
   const u = String(url || '').toLowerCase();
-  let name = 'Sản phẩm Shopee chính hãng — ưu đãi giới hạn';
+  let name = 'Sản phẩm Shopee chính hãng, ưu đãi giới hạn';
   let emoji = '🛍️';
   if (u.includes('42072771309') || u.includes('amer')) { name = 'Nồi Chống Dính Vân Đá Đáy Từ AMERCOOK LUNA SOL Công Nghệ Mỹ Cho Mọi Loại Bếp Size 20, 24cm'; emoji = '🍳'; }
   else if (u.includes('fashion') || prefix.includes('fashion') || prefix.includes('thoi-trang')) { name = 'Áo khoác gió chống nước 2 lớp form unisex'; emoji = '🧥'; }
@@ -287,7 +287,7 @@ async function handleAuth(req, res, url) {
     if (!rec || rec.exp < Date.now() || rec.code !== otp) return sendJson(res, 200, { success: false, error: 'Mã OTP không hợp lệ, đã hết hạn hoặc không thể sử dụng.' });
     const id = store.nextUserId++;
     const cookies = parseCookies(req);
-    const refCode = cookies.gm_ref || '';
+    const refCode = cookies.ce_ref || '';
     const referrer = store.users.find(u => u.referral_code === refCode);
     const user = {
       id, email, password_hash: hashPassword(password), name: email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
@@ -638,7 +638,7 @@ async function handlePage(req, res, url) {
   const origin = originOf(req);
   if (p === '/' && req.method === 'GET') {
     const ref = url.searchParams.get('ref');
-    if (ref) addCookie(res, 'gm_ref', ref, 'Path=/; Max-Age=86400; SameSite=Lax');
+    if (ref) addCookie(res, 'ce_ref', ref, 'Path=/; Max-Age=86400; SameSite=Lax');
     return sendHtml(res, 200, homePage({ user, origin }));
   }
   if (p === '/ma-giam-gia') return sendHtml(res, 200, voucherHubPage({ user, items: store.hubVouchers }));
